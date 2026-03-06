@@ -85,8 +85,10 @@ export default function InboxTab({ onBadgeCount }: InboxTabProps) {
   }, [user]);
 
   useEffect(() => {
-    onBadgeCount(actionNeeded.length + pendingItems.length);
-  }, [actionNeeded.length, pendingItems.length, onBadgeCount]);
+    const count =
+      user?.role === "manager" ? pendingItems.length : actionNeeded.length;
+    onBadgeCount(count);
+  }, [user?.role, actionNeeded.length, pendingItems.length, onBadgeCount]);
 
   if (!user) return null;
 
