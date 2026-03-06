@@ -221,32 +221,57 @@ export default function ReviewCard({ review, hotelName, user }: ReviewCardProps)
           {showOriginal ? "Show translated" : "Show original"}
         </button>
 
-        {/* Staff reply */}
+        {/* Reply section — separated from review text with stronger border */}
         {review.staffReply && (
-          <div className="mt-3 pt-3 border-t border-gray-100">
-            <p className="text-xs text-gray-400 mb-1">
-              Staff reply{" "}
-              <span className="text-gray-400">({review.staffName})</span>
-            </p>
-            <p className="text-sm text-gray-700 whitespace-pre-wrap">
-              {review.staffReply}
-            </p>
-          </div>
-        )}
+          <div className="mt-3 border-t-2 border-gray-200">
+            <div className="bg-gray-50 rounded-b-lg px-3 py-3 space-y-3">
+              {/* Final reply (done + rejected) — shown first */}
+              {review.status === "done" &&
+                review.approvalResult === "rejected" &&
+                review.finalReply && (
+                  <div>
+                    <p className="text-xs text-gray-400 mb-1">Final reply</p>
+                    <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                      {review.finalReply}
+                    </p>
+                  </div>
+                )}
 
-        {/* Copy reply (approved only) */}
-        {review.status === "approved" && review.staffReply && (
-          <div className="mt-2">
-            <button
-              onClick={handleCopyReply}
-              className={`text-xs px-3 py-1 border rounded-lg transition-colors ${
-                copied
-                  ? "border-green-400 text-green-600"
-                  : "border-gray-300 text-gray-600 hover:bg-gray-50"
-              }`}
-            >
-              {copied ? "Copied!" : "Copy reply"}
-            </button>
+              {/* Staff / Original reply */}
+              <div className={
+                review.status === "done" && review.approvalResult === "rejected" && review.finalReply
+                  ? "pt-3 border-t border-gray-200"
+                  : ""
+              }>
+                <p className="text-xs text-gray-400 mb-1">
+                  {review.status === "done" && review.approvalResult === "approved"
+                    ? "Final reply"
+                    : review.status === "done" && review.approvalResult === "rejected" && review.finalReply
+                    ? "Original reply"
+                    : "Staff reply"}{" "}
+                  <span className="text-gray-400">({review.staffName})</span>
+                </p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                  {review.staffReply}
+                </p>
+              </div>
+
+              {/* Copy reply (approved only) */}
+              {review.status === "approved" && (
+                <div>
+                  <button
+                    onClick={handleCopyReply}
+                    className={`text-xs px-3 py-1 border rounded-lg transition-colors ${
+                      copied
+                        ? "border-green-400 text-green-600"
+                        : "border-gray-300 text-gray-600 hover:bg-white"
+                    }`}
+                  >
+                    {copied ? "Copied!" : "Copy reply"}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
