@@ -13,7 +13,7 @@ type Tab = "generate" | "inbox" | "statistics" | "settings";
 export default function Home() {
   const { firebaseUser, user, loading } = useAuth();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<Tab>("generate");
+  const [activeTab, setActiveTab] = useState<Tab>("inbox");
   const [inboxBadge, setInboxBadge] = useState(0);
 
   useEffect(() => {
@@ -34,8 +34,8 @@ export default function Home() {
   };
 
   const tabs: { id: Tab; label: string; badge?: number }[] = [
-    { id: "generate", label: "Generate Reply" },
     { id: "inbox", label: "Inbox", badge: inboxBadge },
+    { id: "generate", label: "Generate Reply" },
     { id: "statistics", label: "Statistics" },
     { id: "settings", label: "Settings" },
   ];
