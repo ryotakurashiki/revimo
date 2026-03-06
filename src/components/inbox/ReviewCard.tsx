@@ -58,6 +58,7 @@ export default function ReviewCard({ review, hotelName, user }: ReviewCardProps)
   const [rejectionReason, setRejectionReason] = useState("");
   const [finalReply, setFinalReply] = useState(review.staffReply ?? "");
   const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const longPressRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -148,7 +149,8 @@ export default function ReviewCard({ review, hotelName, user }: ReviewCardProps)
     e.stopPropagation();
     if (review.staffReply) {
       navigator.clipboard.writeText(review.staffReply);
-      toast.success("Copied to clipboard.");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -237,9 +239,13 @@ export default function ReviewCard({ review, hotelName, user }: ReviewCardProps)
           <div className="mt-2">
             <button
               onClick={handleCopyReply}
-              className="text-xs px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              className={`text-xs px-3 py-1 border rounded-lg transition-colors ${
+                copied
+                  ? "border-green-400 text-green-600"
+                  : "border-gray-300 text-gray-600 hover:bg-gray-50"
+              }`}
             >
-              Copy reply
+              {copied ? "Copied!" : "Copy reply"}
             </button>
           </div>
         )}
