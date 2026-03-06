@@ -93,7 +93,7 @@ export default function InboxTab({ onBadgeCount }: InboxTabProps) {
   if (!user) return null;
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-3xl pb-16">
       {actionNeeded.length > 0 && (
         <section>
           <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-4 py-2 mb-3">
