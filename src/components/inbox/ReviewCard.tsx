@@ -273,7 +273,7 @@ export default function ReviewCard({ review, hotelName, user }: ReviewCardProps)
               <textarea
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
-                rows={3}
+                rows={6}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                 placeholder="Rejection reason (required to reject)..."
               />
@@ -322,7 +322,7 @@ export default function ReviewCard({ review, hotelName, user }: ReviewCardProps)
                 <textarea
                   value={finalReply}
                   onChange={(e) => setFinalReply(e.target.value)}
-                  rows={5}
+                  rows={10}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
                 />
               </div>
