@@ -1,0 +1,622 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import {
+  collection,
+  getDocs,
+  addDoc,
+  query,
+  where,
+  serverTimestamp,
+  Timestamp,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useAuth } from "@/contexts/AuthContext";
+import { Hotel, OTA } from "@/types";
+import toast from "react-hot-toast";
+
+const OTA_OPTIONS: OTA[] = [
+  "Booking.com",
+  "Agoda",
+  "Expedia",
+  "Trip.com",
+  "Google Map",
+  "Other",
+];
+
+function detectLanguageName(text: string): string | null {
+  if (!text.trim()) return null;
+  if (/[\u3040-\u309f\u30a0-\u30ff]/.test(text)) return "Japanese";
+  if (/[\uac00-\ud7af]/.test(text)) return "Korean";
+  if (/[\u4e00-\u9fff]/.test(text)) return "Chinese";
+  if (/[\u0600-\u06ff]/.test(text)) return "Arabic";
+  if (/[\u0400-\u04ff]/.test(text)) return "Russian";
+  if (/[\u0e00-\u0e7f]/.test(text)) return "Thai";
+  if (/[\u0900-\u097f]/.test(text)) return "Hindi";
+  return "English";
+}
+
+async function hashReviewText(reviewText: string): Promise<string> {
+  const normalized = reviewText.trim().toLowerCase();
+  const data = new TextEncoder().encode(normalized);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function Spinner({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      className={`animate-spin ${className}`}
+      fill="none"
+      viewBox="0 0 24 24"
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+      />
+    </svg>
+  );
+}
+
+export default function GenerateTab() {
+  const { user } = useAuth();
+
+  const [hotels, setHotels] = useState<Hotel[]>([]);
+  const [selectedHotelId, setSelectedHotelId] = useState("");
+  const [ota, setOta] = useState<OTA | "">("");
+  const [reviewDate, setReviewDate] = useState("");
+  const [rating, setRating] = useState(8.0);
+  const [isInhouse, setIsInhouse] = useState(false);
+  const [reviewText, setReviewText] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [nationality, setNationality] = useState("");
+  const [roomType, setRoomType] = useState("");
+  const [nights, setNights] = useState("");
+
+  const [generatedReply, setGeneratedReply] = useState("");
+  const [staffReply, setStaffReply] = useState("");
+  const [feedback, setFeedback] = useState<"good" | "bad" | null>(null);
+  const [feedbackComment, setFeedbackComment] = useState("");
+  const [staffName, setStaffName] = useState("");
+
+  const [generating, setGenerating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [showDuplicateWarning, setShowDuplicateWarning] = useState(false);
+  const [detectedLang, setDetectedLang] = useState<string | null>(null);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+
+  useEffect(() => {
+    getDocs(collection(db, "hotels")).then((snap) => {
+      const data = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Hotel));
+      setHotels(data);
+      if (user?.hotelId) setSelectedHotelId(user.hotelId);
+    });
+  }, [user]);
+
+  useEffect(() => {
+    setDetectedLang(detectLanguageName(reviewText));
+  }, [reviewText]);
+
+  useEffect(() => {
+    if (ota !== "Expedia") setIsInhouse(false);
+  }, [ota]);
+
+  const selectedHotel = hotels.find((h) => h.id === selectedHotelId) ?? null;
+
+  const feedbackComplete =
+    feedback === "good" || (feedback === "bad" && !!feedbackComment.trim());
+
+  const canGenerate = !!reviewText.trim() && !!selectedHotelId && !generating;
+
+  const canSubmit =
+    !!staffReply.trim() &&
+    !!staffName.trim() &&
+    !!selectedHotelId &&
+    !!ota &&
+    !!reviewDate &&
+    feedbackComplete &&
+    !submitting;
+
+  const handleGenerate = async () => {
+    if (!selectedHotel) return;
+    setGenerating(true);
+    try {
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          hotel: selectedHotel,
+          ota,
+          reviewDate,
+          rating: isInhouse ? undefined : rating,
+          isInhouse: isInhouse || undefined,
+          guestName: guestName || undefined,
+          nationality: nationality || undefined,
+          roomType: roomType || undefined,
+          nights: nights ? Number(nights) : undefined,
+          reviewText,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      const { reply } = await res.json();
+      setGeneratedReply(reply);
+      setStaffReply(reply);
+    } catch {
+      toast.error("Failed to generate reply. Please try again.");
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const doSubmit = async () => {
+    setShowDuplicateWarning(false);
+
+    // Translate
+    let reviewTextEn: string | null = null;
+    let reviewTextLang: string | null = null;
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: reviewText }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        reviewTextEn = data.translatedText;
+        reviewTextLang = data.detectedLanguage;
+      } else {
+        toast("Translation failed. The review will be saved without English translation.", {
+          icon: "⚠️",
+        });
+      }
+    } catch {
+      toast("Translation failed. The review will be saved without English translation.", {
+        icon: "⚠️",
+      });
+    }
+
+    // Firestore write
+    try {
+      const reviewTextHash = await hashReviewText(reviewText);
+      const reviewDateTs = Timestamp.fromDate(
+        new Date(reviewDate + "T00:00:00Z")
+      );
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const docData: Record<string, any> = {
+        hotelId: selectedHotelId,
+        ota,
+        reviewDate: reviewDateTs,
+        reviewText,
+        reviewTextHash,
+        staffReply,
+        staffName,
+        feedback,
+        status: "pending",
+        submittedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+
+      if (isInhouse) docData.isInhouse = true;
+      if (!isInhouse) docData.rating = rating;
+      if (generatedReply) docData.generatedReply = generatedReply;
+      if (guestName) docData.guestName = guestName;
+      if (nationality) docData.nationality = nationality;
+      if (roomType) docData.roomType = roomType;
+      if (nights) docData.nights = Number(nights);
+      if (feedback === "bad" && feedbackComment) docData.feedbackComment = feedbackComment;
+      if (reviewTextLang) docData.reviewTextLang = reviewTextLang;
+      if (reviewTextEn) docData.reviewTextEn = reviewTextEn;
+
+      await addDoc(
+        collection(db, "hotels", selectedHotelId, "reviews"),
+        docData
+      );
+
+      toast.success("Submitted for approval.");
+      resetForm();
+    } catch {
+      toast.error("Failed to submit. Please try again.");
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    setSubmitAttempted(true);
+    if (!canSubmit) return;
+    setSubmitting(true);
+
+    // Duplicate check
+    try {
+      const reviewTextHash = await hashReviewText(reviewText);
+      const reviewDateTs = Timestamp.fromDate(
+        new Date(reviewDate + "T00:00:00Z")
+      );
+      const q = query(
+        collection(db, "hotels", selectedHotelId, "reviews"),
+        where("ota", "==", ota),
+        where("reviewDate", "==", reviewDateTs)
+      );
+      const snap = await getDocs(q);
+      const isDuplicate = snap.docs.some(
+        (d) => d.data().reviewTextHash === reviewTextHash
+      );
+      if (isDuplicate) {
+        setShowDuplicateWarning(true);
+        setSubmitting(false);
+        return;
+      }
+    } catch {
+      // Duplicate check failed — proceed anyway
+    }
+
+    await doSubmit();
+  };
+
+  const resetForm = () => {
+    setOta("");
+    setReviewDate("");
+    setRating(8.0);
+    setIsInhouse(false);
+    setReviewText("");
+    setGuestName("");
+    setNationality("");
+    setRoomType("");
+    setNights("");
+    setGeneratedReply("");
+    setStaffReply("");
+    setFeedback(null);
+    setFeedbackComment("");
+    setStaffName("");
+    setSubmitting(false);
+    setSubmitAttempted(false);
+    setShowDuplicateWarning(false);
+  };
+
+  return (
+    <div className="grid grid-cols-2 gap-6">
+      {/* ── Left column: Review Input ── */}
+      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+        <h2 className="text-base font-semibold text-gray-900">Review Input</h2>
+
+        {/* Hotel */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Hotel <span className="text-red-500">*</span>
+          </label>
+          <div className="flex gap-2">
+            {hotels.map((hotel) => (
+              <button
+                key={hotel.id}
+                onClick={() => setSelectedHotelId(hotel.id)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                  selectedHotelId === hotel.id
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-white text-gray-700 border-gray-300 hover:border-blue-400"
+                }`}
+              >
+                {hotel.nameEn}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* OTA */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            OTA / Platform <span className="text-red-500">*</span>
+          </label>
+          <select
+            value={ota}
+            onChange={(e) => setOta(e.target.value as OTA)}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Select platform...</option>
+            {OTA_OPTIONS.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Review Date */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Review Date <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="date"
+            value={reviewDate}
+            onChange={(e) => setReviewDate(e.target.value)}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        {/* Inhouse checkbox (Expedia only) */}
+        {ota === "Expedia" && (
+          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isInhouse}
+              onChange={(e) => setIsInhouse(e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300 text-blue-600"
+            />
+            Inhouse Review (no rating)
+          </label>
+        )}
+
+        {/* Rating */}
+        {!isInhouse && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Rating <span className="text-red-500">*</span>
+              <span className="ml-2 text-blue-600 font-semibold">
+                {rating.toFixed(1)}
+              </span>
+              <span className="text-gray-400"> / 10</span>
+            </label>
+            <input
+              type="range"
+              min={0}
+              max={10}
+              step={0.1}
+              value={rating}
+              onChange={(e) => setRating(Number(e.target.value))}
+              className="w-full accent-blue-600"
+            />
+            <div className="flex justify-between text-xs text-gray-400 mt-1">
+              <span>0</span>
+              <span>10</span>
+            </div>
+          </div>
+        )}
+
+        {/* Review Text */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Review Text <span className="text-red-500">*</span>
+          </label>
+          <textarea
+            value={reviewText}
+            onChange={(e) => setReviewText(e.target.value)}
+            rows={5}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            placeholder="Paste the guest review here..."
+          />
+          {detectedLang && reviewText.trim() && (
+            <p className="text-xs text-gray-500 mt-1">
+              Auto-detected: {detectedLang}
+            </p>
+          )}
+        </div>
+
+        {/* Optional fields */}
+        <div>
+          <div className="flex items-center gap-3 my-2">
+            <div className="flex-1 border-t border-gray-200" />
+            <span className="text-xs font-medium text-gray-400 tracking-widest">
+              OPTIONAL
+            </span>
+            <div className="flex-1 border-t border-gray-200" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">
+                Guest Name
+              </label>
+              <input
+                type="text"
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="e.g. John"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">
+                Nationality
+              </label>
+              <input
+                type="text"
+                value={nationality}
+                onChange={(e) => setNationality(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="e.g. Japanese"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">
+                Room Type
+              </label>
+              <input
+                type="text"
+                value={roomType}
+                onChange={(e) => setRoomType(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="e.g. Deluxe Double"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">
+                Nights
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={nights}
+                onChange={(e) => setNights(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="e.g. 3"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Generate button */}
+        <button
+          onClick={handleGenerate}
+          disabled={!canGenerate}
+          className="w-full flex items-center justify-center gap-2 bg-gray-800 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        >
+          {generating && <Spinner />}
+          {generating ? "Generating..." : "Generate Reply"}
+        </button>
+      </div>
+
+      {/* ── Right column: Reply & Submission ── */}
+      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+        <h2 className="text-base font-semibold text-gray-900">
+          Reply & Submission
+        </h2>
+
+        {/* Generated by AI */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Generated by AI
+          </label>
+          <div className="relative">
+            {generating ? (
+              <div className="flex items-center justify-center h-32 bg-gray-50 border border-gray-200 rounded-lg">
+                <Spinner className="h-5 w-5 text-gray-400" />
+              </div>
+            ) : (
+              <textarea
+                readOnly
+                value={generatedReply}
+                rows={6}
+                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 resize-none cursor-default"
+                placeholder="Generated reply will appear here..."
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Your Reply */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Your Reply <span className="text-red-500">*</span>
+          </label>
+          <textarea
+            value={staffReply}
+            onChange={(e) => setStaffReply(e.target.value)}
+            rows={12}
+            className="w-full border-2 border-blue-400 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            placeholder="Edit the reply here before submitting..."
+          />
+        </div>
+
+        {/* AI Reply Quality */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            AI Reply Quality <span className="text-red-500">*</span>
+          </label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setFeedback("good")}
+              className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                feedback === "good"
+                  ? "bg-green-600 text-white border-green-600"
+                  : "bg-white text-gray-700 border-gray-300 hover:border-green-400"
+              }`}
+            >
+              Good
+            </button>
+            <button
+              onClick={() => setFeedback("bad")}
+              className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                feedback === "bad"
+                  ? "bg-red-600 text-white border-red-600"
+                  : "bg-white text-gray-700 border-gray-300 hover:border-red-400"
+              }`}
+            >
+              Bad
+            </button>
+          </div>
+
+          {feedback === "bad" && (
+            <div className="mt-2">
+              <textarea
+                value={feedbackComment}
+                onChange={(e) => setFeedbackComment(e.target.value)}
+                rows={2}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                placeholder="What was wrong?"
+              />
+            </div>
+          )}
+
+          {submitAttempted && !feedbackComplete && (
+            <p className="text-xs text-red-500 mt-1">Required to submit</p>
+          )}
+        </div>
+
+        {/* Your Name */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Your Name <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={staffName}
+            onChange={(e) => setStaffName(e.target.value)}
+            className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              submitAttempted && !staffName.trim()
+                ? "border-red-400"
+                : "border-gray-300"
+            }`}
+            placeholder="Your name"
+          />
+        </div>
+
+        {/* Duplicate warning */}
+        {showDuplicateWarning && (
+          <div className="bg-amber-50 border border-amber-300 rounded-lg p-4">
+            <p className="text-sm text-amber-800 font-medium mb-3">
+              This review may already be registered. Continue anyway?
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setShowDuplicateWarning(false);
+                  setSubmitting(false);
+                }}
+                className="flex-1 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={doSubmit}
+                className="flex-1 py-1.5 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Submit button */}
+        <button
+          onClick={handleSubmit}
+          disabled={!canSubmit}
+          className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        >
+          {submitting && <Spinner />}
+          {submitting ? "Submitting..." : "Submit for Approval"}
+        </button>
+      </div>
+    </div>
+  );
+}
