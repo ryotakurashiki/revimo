@@ -7,6 +7,7 @@ import { auth } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import GenerateTab from "@/components/tabs/GenerateTab";
 import InboxTab from "@/components/tabs/InboxTab";
+import StatisticsTab from "@/components/tabs/StatisticsTab";
 
 type Tab = "generate" | "inbox" | "statistics" | "settings";
 
@@ -98,9 +99,7 @@ export default function Home() {
         {activeTab === "inbox" && (
           <InboxTab onBadgeCount={handleBadgeCount} />
         )}
-        {activeTab === "statistics" && (
-          <div className="text-sm text-gray-400">Statistics — coming soon</div>
-        )}
+        {activeTab === "statistics" && <StatisticsTab />}
         {activeTab === "settings" && (
           <div className="text-sm text-gray-400">Settings — coming soon</div>
         )}
