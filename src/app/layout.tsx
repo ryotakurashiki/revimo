@@ -10,7 +10,7 @@ const geist = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "ReplyAI",
+  title: "Revimo",
   description: "Hotel review reply management",
 };
 

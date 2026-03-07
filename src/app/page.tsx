@@ -50,7 +50,7 @@ export default function Home() {
           <div className="flex items-center justify-between h-14">
             {/* Logo + Tabs */}
             <div className="flex items-center gap-8">
-              <span className="text-base font-bold text-gray-900">ReplyAI</span>
+              <span className="text-base font-bold text-gray-900">Revimo</span>
               <nav className="flex items-center gap-1">
                 {tabs.map((tab) => (
                   <button
