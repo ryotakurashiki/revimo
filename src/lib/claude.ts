@@ -52,7 +52,7 @@ ${hotel.replyRule}`;
 
   // Layer2: キャッシュ対象外のUser Prompt
   const userLines: string[] = [
-    `Example Reply:`,
+    `Example Replies:`,
     exampleReply,
     "",
     "Please write a reply to the following guest review.",

@@ -90,7 +90,7 @@ export default function SettingsTab() {
       setHotels((prev) =>
         prev.map((h) =>
           h.id === selectedHotelId
-            ? { ...h, nameEn: nameEn.trim(), nameJa: nameJa.trim(), address: address.trim(), features: features.filter((f) => f.trim()), replyRule: replyRule.trim(), replyExample: replyExample.trim() }
+            ? { ...h, nameEn: nameEn.trim(), nameJa: nameJa.trim(), address: address.trim(), features: features.filter((f) => f.trim()), replyRule: replyRule.trim(), replyExample: replyExample.trim(), replyExampleJa: replyExampleJa.trim() }
             : h
         )
       );
