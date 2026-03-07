@@ -35,6 +35,7 @@ export interface Hotel {
   nameJa: string;
   address: string;
   features: string[];
+  hotelFacts?: string[];
   replyRule: string;
   replyExample: string;
   replyExampleJa: string;

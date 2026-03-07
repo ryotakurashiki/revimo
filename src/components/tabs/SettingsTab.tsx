@@ -17,6 +17,7 @@ export default function SettingsTab() {
   const [nameJa, setNameJa] = useState("");
   const [address, setAddress] = useState("");
   const [features, setFeatures] = useState<string[]>([""]);
+  const [hotelFacts, setHotelFacts] = useState<string[]>([]);
   const [replyRule, setReplyRule] = useState("");
   const [replyExample, setReplyExample] = useState("");
   const [replyExampleJa, setReplyExampleJa] = useState("");
@@ -40,6 +41,7 @@ export default function SettingsTab() {
     setNameJa(hotel.nameJa ?? "");
     setAddress(hotel.address ?? "");
     setFeatures(hotel.features?.length ? hotel.features : [""]);
+    setHotelFacts(hotel.hotelFacts?.length ? hotel.hotelFacts : []);
     setReplyRule(hotel.replyRule ?? "");
     setReplyExample(hotel.replyExample ?? "");
     setReplyExampleJa(hotel.replyExampleJa ?? "");
@@ -81,6 +83,7 @@ export default function SettingsTab() {
         nameJa: nameJa.trim(),
         address: address.trim(),
         features: features.filter((f) => f.trim()),
+        hotelFacts: hotelFacts.filter((f) => f.trim()),
         replyRule: replyRule.trim(),
         replyExample: replyExample.trim(),
         replyExampleJa: replyExampleJa.trim(),
@@ -90,7 +93,7 @@ export default function SettingsTab() {
       setHotels((prev) =>
         prev.map((h) =>
           h.id === selectedHotelId
-            ? { ...h, nameEn: nameEn.trim(), nameJa: nameJa.trim(), address: address.trim(), features: features.filter((f) => f.trim()), replyRule: replyRule.trim(), replyExample: replyExample.trim(), replyExampleJa: replyExampleJa.trim() }
+            ? { ...h, nameEn: nameEn.trim(), nameJa: nameJa.trim(), address: address.trim(), features: features.filter((f) => f.trim()), hotelFacts: hotelFacts.filter((f) => f.trim()), replyRule: replyRule.trim(), replyExample: replyExample.trim(), replyExampleJa: replyExampleJa.trim() }
             : h
         )
       );
@@ -192,6 +195,43 @@ export default function SettingsTab() {
             className="mt-2 text-sm text-blue-600 hover:underline"
           >
             + Add feature
+          </button>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Hotel Facts
+          </label>
+          <div className="space-y-2">
+            {hotelFacts.map((fact, index) => (
+              <div key={index} className="flex gap-2">
+                <input
+                  type="text"
+                  value={fact}
+                  onChange={(e) =>
+                    setHotelFacts((prev) =>
+                      prev.map((f, i) => (i === index ? e.target.value : f))
+                    )
+                  }
+                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder={`Fact ${index + 1}`}
+                />
+                <button
+                  onClick={() =>
+                    setHotelFacts((prev) => prev.filter((_, i) => i !== index))
+                  }
+                  className="px-3 py-2 text-gray-400 hover:text-red-500 transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            onClick={() => setHotelFacts((prev) => [...prev, ""])}
+            className="mt-2 text-sm text-blue-600 hover:underline"
+          >
+            + Add fact
           </button>
         </div>
       </div>

@@ -46,7 +46,7 @@ Hotel: ${hotel.nameEn} / ${hotel.nameJa}
 Address: ${hotel.address}
 Features:
 ${hotel.features.map((f) => `- ${f}`).join("\n")}
-
+${hotel.hotelFacts?.length ? `\nHotel Facts:\n${hotel.hotelFacts.map((f) => `- ${f}`).join("\n")}` : ""}
 Reply Rules:
 ${hotel.replyRule}`;
 
