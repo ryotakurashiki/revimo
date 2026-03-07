@@ -7,8 +7,15 @@ import {
   where,
   getDocs,
   orderBy,
+  limit,
+  startAfter,
   Timestamp,
   QueryConstraint,
+  QueryDocumentSnapshot,
+  DocumentData,
+  getAggregateFromServer,
+  count,
+  average,
 } from "firebase/firestore";
 import {
   ComposedChart,
@@ -200,10 +207,12 @@ export default function StatisticsTab() {
   // Results
   const [searched, setSearched] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [totalReviews, setTotalReviews] = useState(0);
   const [avgRating, setAvgRating] = useState<number | null>(null);
-  const [allResults, setAllResults] = useState<Review[]>([]);
-  const [displayCount, setDisplayCount] = useState(10);
+  const [listResults, setListResults] = useState<Review[]>([]);
+  const [lastDoc, setLastDoc] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMore, setHasMore] = useState(false);
   const [showOriginalMap, setShowOriginalMap] = useState<Record<string, boolean>>({});
 
   // Fetch hotels
@@ -244,93 +253,94 @@ export default function StatisticsTab() {
       .finally(() => setChartLoading(false));
   }, [chartHotelId]);
 
+  // フィルター条件から Firestore のベースクエリを組み立てる
+  const buildBaseQuery = () => {
+    const constraints: QueryConstraint[] = [];
+
+    if (filterHotelId === "all") {
+      if (hotels.length > 0) {
+        constraints.push(where("hotelId", "in", hotels.map((h) => h.id)));
+      }
+    } else {
+      constraints.push(where("hotelId", "==", filterHotelId));
+    }
+
+    // rating >= 0 で isInhouse レビューを除外（inhouse は rating フィールドなし）
+    const ratingMin = filterRatingMin ? Number(filterRatingMin) : 0;
+    constraints.push(where("rating", ">=", ratingMin));
+    if (filterRatingMax)
+      constraints.push(where("rating", "<=", Number(filterRatingMax)));
+
+    if (filterOta !== "all") constraints.push(where("ota", "==", filterOta));
+    if (filterNationality !== "all")
+      constraints.push(where("nationality", "==", filterNationality));
+    if (filterDateFrom)
+      constraints.push(
+        where("reviewDate", ">=", Timestamp.fromDate(new Date(filterDateFrom + "T00:00:00Z")))
+      );
+    if (filterDateTo)
+      constraints.push(
+        where("reviewDate", "<=", Timestamp.fromDate(new Date(filterDateTo + "T23:59:59Z")))
+      );
+
+    return query(collection(db, "reviews"), ...constraints);
+  };
+
   const handleSearch = async () => {
     setSearching(true);
     setSearched(false);
-    setDisplayCount(10);
+    setListResults([]);
+    setLastDoc(null);
+    setHasMore(false);
     setShowOriginalMap({});
 
     try {
-      const targetHotelIds =
-        filterHotelId === "all" ? hotels.map((h) => h.id) : [filterHotelId];
+      const baseQ = buildBaseQuery();
 
-      const conditions: QueryConstraint[] = [];
-      if (filterDateFrom)
-        conditions.push(
-          where(
-            "reviewDate",
-            ">=",
-            Timestamp.fromDate(new Date(filterDateFrom + "T00:00:00Z"))
-          )
-        );
-      if (filterDateTo)
-        conditions.push(
-          where(
-            "reviewDate",
-            "<=",
-            Timestamp.fromDate(new Date(filterDateTo + "T23:59:59Z"))
-          )
-        );
-
-      // Fetch from all target hotels
-      const fetched: Review[] = [];
-      await Promise.all(
-        targetHotelIds.map(async (hotelId) => {
-          const snap = await getDocs(
-            query(
-              collection(db, "reviews"),
-              where("hotelId", "==", hotelId),
-              ...conditions,
-              orderBy("reviewDate", "desc")
-            )
-          );
-          snap.docs.forEach((d) =>
-            fetched.push({ id: d.id, ...d.data() } as Review)
-          );
-        })
-      );
-
-      // Client-side filters (isInhouse, OTA, rating, nationality)
-      let filtered = fetched.filter(
-        (r) => r.isInhouse !== true && r.rating != null
-      );
-      if (filterOta !== "all")
-        filtered = filtered.filter((r) => r.ota === filterOta);
-      if (filterRatingMin)
-        filtered = filtered.filter(
-          (r) => (r.rating ?? 0) >= Number(filterRatingMin)
-        );
-      if (filterRatingMax)
-        filtered = filtered.filter(
-          (r) => (r.rating ?? 0) <= Number(filterRatingMax)
-        );
-      if (filterNationality !== "all")
-        filtered = filtered.filter((r) => r.nationality === filterNationality);
-
-      // Sort desc when multiple hotels merged
-      filtered.sort((a, b) => {
-        const aMs = a.reviewDate?.toDate().getTime() ?? 0;
-        const bMs = b.reviewDate?.toDate().getTime() ?? 0;
-        return bMs - aMs;
+      // 1. サーバー側集計（1読み取りで total + avgRating を取得）
+      const aggResult = await getAggregateFromServer(baseQ, {
+        total: count(),
+        avgRating: average("rating"),
       });
-
-      const total = filtered.length;
-      const avg =
-        total > 0
-          ? filtered.reduce((s, r) => s + (r.rating ?? 0), 0) / total
-          : null;
-
+      const total = aggResult.data().total;
+      const avg = aggResult.data().avgRating;
       setTotalReviews(total);
       setAvgRating(avg !== null ? Math.round(avg * 10) / 10 : null);
-      setAllResults(filtered);
+
+      // 2. 最初の10件を取得
+      // ※ rating >= N と orderBy("reviewDate") の組み合わせには Firestore 複合インデックスが必要
+      const listQ = query(baseQ, orderBy("reviewDate", "desc"), limit(10));
+      const snap = await getDocs(listQ);
+      setListResults(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Review)));
+      setLastDoc(snap.docs[snap.docs.length - 1] ?? null);
+      setHasMore(snap.docs.length === 10 && total > 10);
+
       setSearched(true);
     } finally {
       setSearching(false);
     }
   };
 
-  const displayedReviews = allResults.slice(0, displayCount);
-  const remaining = allResults.length - displayCount;
+  const handleLoadMore = async () => {
+    if (!lastDoc) return;
+    setLoadingMore(true);
+    try {
+      const baseQ = buildBaseQuery();
+      const nextQ = query(
+        baseQ,
+        orderBy("reviewDate", "desc"),
+        startAfter(lastDoc),
+        limit(10)
+      );
+      const snap = await getDocs(nextQ);
+      const next = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Review));
+      setListResults((prev) => [...prev, ...next]);
+      setLastDoc(snap.docs[snap.docs.length - 1] ?? lastDoc);
+      setHasMore(snap.docs.length === 10);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <div className="space-y-8 pb-16">
@@ -632,13 +642,13 @@ export default function StatisticsTab() {
             </div>
 
             {/* Review rows */}
-            {allResults.length === 0 ? (
+            {listResults.length === 0 ? (
               <p className="text-sm text-gray-400 text-center py-8">
                 No reviews found.
               </p>
             ) : (
               <div className="space-y-3">
-                {displayedReviews.map((review) => (
+                {listResults.map((review) => (
                   <ReviewRow
                     key={review.id}
                     review={review}
@@ -653,12 +663,13 @@ export default function StatisticsTab() {
                   />
                 ))}
 
-                {remaining > 0 && (
+                {hasMore && (
                   <button
-                    onClick={() => setDisplayCount((n) => n + 10)}
-                    className="w-full py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+                    onClick={handleLoadMore}
+                    disabled={loadingMore}
+                    className="w-full py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-colors"
                   >
-                    Load more ({remaining} remaining)
+                    {loadingMore ? "Loading..." : `Load more (${totalReviews - listResults.length} remaining)`}
                   </button>
                 )}
               </div>
