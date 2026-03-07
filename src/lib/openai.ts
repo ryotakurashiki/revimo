@@ -37,8 +37,7 @@ export async function generateReply(params: GenerateReplyParams): Promise<string
 
   const isJapanese = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/.test(reviewText);
   const replyLanguage = isJapanese ? "Japanese" : "English";
-  const exampleReply = isJapanese ? hotel.replyExampleJa : hotel.replyExample;
-  const cacheKey = `${hotel.id}-review-${isJapanese ? "ja" : "en"}-${CACHE_VERSION}`;
+  const cacheKey = `${hotel.id}-review-${CACHE_VERSION}`;
 
   // developer: 固定プロンプト（24hキャッシュ対象）
   const developerPrompt = `You are a hotel review reply assistant.
@@ -51,13 +50,16 @@ ${hotel.features.map((f) => `- ${f}`).join("\n")}${hotel.hotelFacts?.length ? `\
 Reply Rules:
 ${hotel.replyRule}
 
-Example Replies:
-${exampleReply}
+Example Replies (Japanese):
+${hotel.replyExampleJa}
 
-Please write your reply in ${replyLanguage}.`;
+Example Replies (English):
+${hotel.replyExample}`;
 
-  // user: リクエストごとに変わる（口コミ情報）
+  // user: リクエストごとに変わる（言語指示＋口コミ情報）
   const userLines: string[] = [
+    `Please write your reply in ${replyLanguage}.`,
+    "",
     `OTA: ${ota}`,
     `Review Date: ${reviewDate}`,
   ];
