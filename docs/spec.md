@@ -80,7 +80,7 @@ pending → rejected → done
 | フレームワーク | Next.js（TypeScript） |
 | データベース | Firebase Firestore（asia-southeast1） |
 | 認証 | Firebase Authentication（Email/Password） |
-| LLM | Claude API（claude-sonnet-4-20250514、プロンプトキャッシング使用） |
+| LLM | OpenAI Responses API（gpt-5.4、prompt_cache_key によるキャッシュ） |
 | 翻訳 | Google Cloud Translation API v2 |
 | ホスティング | Vercel（Hobby→Pro） |
 | グラフ | recharts |
@@ -117,10 +117,8 @@ pending → rejected → done
 [ブラウザ]
   ↓ 口コミ入力
 [Next.js API Route /api/generate]
-  ↓ ホテル情報（features/replyRule/replyExample）取得
-[Firestore]
-  ↓ プロンプト組み立て
-[Claude API]（プロンプトキャッシング）
+  ↓ プロンプト組み立て（ホテル情報はクライアントから受け取る）
+[OpenAI Responses API]（prompt_cache_key によるキャッシュ）
   ↓ 生成文返却
 [ブラウザ] → Staff修正 → Submit for Approval押下
   ↓
@@ -140,13 +138,15 @@ pending → rejected → done
 | nameEn | string | required | ホテル名（英語） |
 | nameJa | string | required | ホテル名（日本語） |
 | address | string | required | 住所 |
-| features | array\<string\> | required | 特徴リスト（プロンプトLayer1） |
-| replyRule | string | required | 返信ルール（プロンプトLayer1） |
-| replyExample | string | required | 返信文例（プロンプトLayer1） |
+| features | array\<string\> | required | 特徴リスト（プロンプト固定部分） |
+| hotelFacts | array\<string\> | optional | ホテル補足情報（プロンプト固定部分） |
+| replyRule | string | required | 返信ルール（プロンプト固定部分） |
+| replyExample | string | required | 返信文例・英語（プロンプト固定部分） |
+| replyExampleJa | string | required | 返信文例・日本語（プロンプト固定部分） |
 | createdAt | timestamp | required | - |
 | updatedAt | timestamp | required | - |
 
-### hotels/{hotelId}/reviews/{reviewId}
+### reviews/{reviewId}
 
 #### 口コミメタ
 
@@ -375,7 +375,7 @@ pending → rejected → done
    - 表示条件：status: "done" AND managerActionAt が直近1週間以内
    - approvalResultの値によらず表示（approved・rejectedどちらも）
 
-タブバッジ：Action Needed + Pending Approvalの合計件数を表示
+タブバッジ：staffは Action Needed の件数、managerは Pending Approval の件数を表示
 
 #### カード表示仕様
 
@@ -531,12 +531,12 @@ Hotel A / Hotel B ボタンで切り替え。設定内容はホテルごと独�
 
 ### モデル
 
-`claude-sonnet-4-20250514`
+`gpt-5.4`（OpenAI Responses API）
 
 ### プロンプト構成
 
 ```
-[System Prompt - Layer1（キャッシュ対象）]
+[developer role（キャッシュ対象）]
 You are a hotel review reply assistant.
 
 Hotel: {nameEn} / {nameJa}
@@ -544,14 +544,20 @@ Address: {address}
 Features:
 {features の箇条書き}
 
+Hotel Facts:
+{hotelFacts の箇条書き}（あれば）
+
 Reply Rules:
 {replyRule}
 
-Example Replies:
+Example Replies (Japanese):
+{replyExampleJa}
+
+Example Replies (English):
 {replyExample}
 
-[User Prompt - Layer2（キャッシュ対象外）]
-Please write a reply to the following guest review.
+[user role（キャッシュ対象外）]
+Please write your reply in {Japanese|English}.
 
 OTA: {ota}
 Review Date: {reviewDate}
@@ -566,14 +572,15 @@ Review:
 
 ### プロンプトキャッシング
 
-- System Prompt（Layer1）をキャッシュ対象に指定
-- ホテルのfeatures/replyRule/replyExampleが変わらない限りキャッシュヒット
-- キャッシュTTL: 5分（Claude APIデフォルト）
+- `prompt_cache_key: "{hotelId}-review-v1"` を指定
+- `prompt_cache_retention: "24h"` を指定
+- developer ロールの固定部分をキャッシュ対象とする（best-effort）
+- reasoning: { effort: "low" }
 
 ### API呼び出し
 
 - Next.js API Route `/api/generate` 経由
-- max_tokens: 1000
+- クライアントからホテル情報を含むリクエストを受け取り、プロンプトを組み立て
 - レスポンスはストリーミングなしのシンプルなcompletion
 
 ---
@@ -643,9 +650,10 @@ const hash = crypto
 
 | インデックス | フィールド | 用途 |
 |---|---|---|
-| 複合 | ota ASC + reviewDate ASC | 重複チェック |
+| 複合 | hotelId ASC + ota ASC + reviewDate ASC | 重複チェック |
 | 複合 | hotelId ASC + status ASC | Staff向けInbox |
-| 複合 | status ASC + managerActionAt DESC | Show completed |
+| 複合 | hotelId ASC + status ASC + managerActionAt DESC | Show completed（staff） |
+| 複合 | status ASC + managerActionAt DESC | Show completed（manager・全ホテル） |
 
 ---
 
