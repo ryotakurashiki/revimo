@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import GenerateTab from "@/components/tabs/GenerateTab";
 import InboxTab from "@/components/tabs/InboxTab";
 import StatisticsTab from "@/components/tabs/StatisticsTab";
+import SettingsTab from "@/components/tabs/SettingsTab";
 
 type Tab = "generate" | "inbox" | "statistics" | "settings";
 
@@ -100,9 +101,7 @@ export default function Home() {
           <InboxTab onBadgeCount={handleBadgeCount} />
         )}
         {activeTab === "statistics" && <StatisticsTab />}
-        {activeTab === "settings" && (
-          <div className="text-sm text-gray-400">Settings — coming soon</div>
-        )}
+        {activeTab === "settings" && <SettingsTab />}
       </main>
     </div>
   );
