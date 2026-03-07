@@ -582,13 +582,29 @@ export default function StatisticsTab() {
           </div>
         </div>
 
-        <button
-          onClick={handleSearch}
-          disabled={searching}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-40 transition-colors mb-6"
-        >
-          {searching ? "Searching..." : "Search"}
-        </button>
+        <div className="flex gap-2 mb-6">
+          <button
+            onClick={handleSearch}
+            disabled={searching}
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-40 transition-colors"
+          >
+            {searching ? "Searching..." : "Search"}
+          </button>
+          <button
+            onClick={() => {
+              setFilterHotelId("all");
+              setFilterOta("all");
+              setFilterRatingMin("");
+              setFilterRatingMax("");
+              setFilterNationality("all");
+              setFilterDateFrom("");
+              setFilterDateTo("");
+            }}
+            className="px-4 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+          >
+            Clear
+          </button>
+        </div>
 
         {/* Results */}
         {searched && (
