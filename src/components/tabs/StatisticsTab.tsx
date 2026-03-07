@@ -399,13 +399,34 @@ export default function StatisticsTab() {
                   );
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Legend
+                wrapperStyle={{ fontSize: 12 }}
+                content={() => (
+                  <div className="flex justify-center gap-4 text-xs mt-1">
+                    {[
+                      { color: "#ef4444", label: "≤7.0" },
+                      { color: "#eab308", label: "7.1–8.0" },
+                      { color: "#22c55e", label: "8.1+" },
+                      { color: "#9333ea", label: "Avg Rating", line: true },
+                    ].map(({ color, label, line }) => (
+                      <span key={label} className="flex items-center gap-1">
+                        {line ? (
+                          <span style={{ display: "inline-block", width: 16, height: 2, background: color, verticalAlign: "middle" }} />
+                        ) : (
+                          <span style={{ display: "inline-block", width: 10, height: 10, background: color, borderRadius: 2 }} />
+                        )}
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              />
               <Bar
                 yAxisId="left"
-                dataKey="high"
-                name="8.1+"
+                dataKey="low"
+                name="≤7.0"
                 stackId="a"
-                fill="#22c55e"
+                fill="#ef4444"
               />
               <Bar
                 yAxisId="left"
@@ -416,10 +437,10 @@ export default function StatisticsTab() {
               />
               <Bar
                 yAxisId="left"
-                dataKey="low"
-                name="≤7.0"
+                dataKey="high"
+                name="8.1+"
                 stackId="a"
-                fill="#ef4444"
+                fill="#22c55e"
               />
               <Line
                 yAxisId="right"
