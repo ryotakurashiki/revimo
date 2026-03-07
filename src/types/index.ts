@@ -37,6 +37,7 @@ export interface Hotel {
   features: string[];
   replyRule: string;
   replyExample: string;
+  replyExampleJa: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

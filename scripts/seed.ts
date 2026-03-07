@@ -75,6 +75,10 @@ Thank you so much for your wonderful review! We are thrilled to hear that you en
 
 Warm regards,
 Hotel Alpha Team`,
+      replyExampleJa: `ジョン様、
+この度は素晴らしいレビューをいただき、誠にありがとうございます。屋上プールと朝食をお楽しみいただけたとのこと、大変嬉しく存じます。スタッフへの温かいお言葉も励みになります。またのお越しを心よりお待ちしております。
+
+ホテル アルファ スタッフ一同`,
     },
   },
   {
@@ -101,6 +105,10 @@ Thank you for choosing Hotel Beta and for sharing your experience with us! We're
 
 Best wishes,
 Hotel Beta Team`,
+      replyExampleJa: `サラ様、
+この度はホテル ベータをお選びいただき、またレビューをお寄せいただき誠にありがとうございます。ビーチフロントの立地とスパ施設をお気に召していただけたこと、大変光栄に存じます。チェックインにご不便をおかけしたことを深くお詫び申し上げます。次回はさらに素晴らしい滞在となるよう努めてまいります。
+
+ホテル ベータ スタッフ一同`,
     },
   },
 ];

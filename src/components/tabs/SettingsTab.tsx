@@ -19,6 +19,7 @@ export default function SettingsTab() {
   const [features, setFeatures] = useState<string[]>([""]);
   const [replyRule, setReplyRule] = useState("");
   const [replyExample, setReplyExample] = useState("");
+  const [replyExampleJa, setReplyExampleJa] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -41,6 +42,7 @@ export default function SettingsTab() {
     setFeatures(hotel.features?.length ? hotel.features : [""]);
     setReplyRule(hotel.replyRule ?? "");
     setReplyExample(hotel.replyExample ?? "");
+    setReplyExampleJa(hotel.replyExampleJa ?? "");
   }, [selectedHotelId, hotels]);
 
   if (user?.role !== "manager") {
@@ -81,6 +83,7 @@ export default function SettingsTab() {
         features: features.filter((f) => f.trim()),
         replyRule: replyRule.trim(),
         replyExample: replyExample.trim(),
+        replyExampleJa: replyExampleJa.trim(),
         updatedAt: serverTimestamp(),
       });
       // Update local state
@@ -91,6 +94,7 @@ export default function SettingsTab() {
             : h
         )
       );
+
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
     } catch {
@@ -205,15 +209,28 @@ export default function SettingsTab() {
       </div>
 
       {/* Example Replies */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-3">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
         <h2 className="text-base font-semibold text-gray-900">Example Replies</h2>
-        <textarea
-          value={replyExample}
-          onChange={(e) => setReplyExample(e.target.value)}
-          rows={8}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-          placeholder="Enter example replies..."
-        />
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">English</label>
+          <textarea
+            value={replyExample}
+            onChange={(e) => setReplyExample(e.target.value)}
+            rows={8}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            placeholder="Enter example reply in English..."
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Japanese</label>
+          <textarea
+            value={replyExampleJa}
+            onChange={(e) => setReplyExampleJa(e.target.value)}
+            rows={8}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            placeholder="Enter example reply in Japanese..."
+          />
+        </div>
       </div>
 
       {/* Save button */}
