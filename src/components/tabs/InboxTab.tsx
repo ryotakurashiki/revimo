@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import {
   collection,
-  collectionGroup,
   query,
   where,
   onSnapshot,
@@ -46,23 +45,22 @@ export default function InboxTab({ onBadgeCount }: InboxTabProps) {
   useEffect(() => {
     if (!user) return;
 
-    const isManager = user.role === "manager";
-    const base = isManager
-      ? collectionGroup(db, "reviews")
-      : collection(db, "hotels", user.hotelId, "reviews");
+    const base = collection(db, "reviews");
+    const hotelFilter =
+      user.role === "manager" ? [] : [where("hotelId", "==", user.hotelId)];
 
     const oneWeekAgo = Timestamp.fromDate(
       new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
     );
 
     const unsubAction = onSnapshot(
-      query(base, where("status", "in", ["approved", "rejected"])),
+      query(base, ...hotelFilter, where("status", "in", ["approved", "rejected"])),
       (snap) => setActionNeeded(snap.docs.map(toReview)),
       (err) => console.error("[Inbox] actionNeeded:", err)
     );
 
     const unsubPending = onSnapshot(
-      query(base, where("status", "==", "pending")),
+      query(base, ...hotelFilter, where("status", "==", "pending")),
       (snap) => setPendingItems(snap.docs.map(toReview)),
       (err) => console.error("[Inbox] pending:", err)
     );
@@ -70,6 +68,7 @@ export default function InboxTab({ onBadgeCount }: InboxTabProps) {
     const unsubCompleted = onSnapshot(
       query(
         base,
+        ...hotelFilter,
         where("status", "==", "done"),
         where("managerActionAt", ">=", oneWeekAgo)
       ),

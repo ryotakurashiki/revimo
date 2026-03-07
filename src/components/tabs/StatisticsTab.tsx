@@ -226,7 +226,8 @@ export default function StatisticsTab() {
 
     getDocs(
       query(
-        collection(db, "hotels", chartHotelId, "reviews"),
+        collection(db, "reviews"),
+        where("hotelId", "==", chartHotelId),
         where("reviewDate", ">=", Timestamp.fromDate(startDate))
       )
     )
@@ -277,7 +278,8 @@ export default function StatisticsTab() {
         targetHotelIds.map(async (hotelId) => {
           const snap = await getDocs(
             query(
-              collection(db, "hotels", hotelId, "reviews"),
+              collection(db, "reviews"),
+              where("hotelId", "==", hotelId),
               ...conditions,
               orderBy("reviewDate", "desc")
             )

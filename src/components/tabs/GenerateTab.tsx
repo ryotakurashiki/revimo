@@ -220,10 +220,7 @@ export default function GenerateTab() {
       if (reviewTextLang) docData.reviewTextLang = reviewTextLang;
       if (reviewTextEn) docData.reviewTextEn = reviewTextEn;
 
-      await addDoc(
-        collection(db, "hotels", selectedHotelId, "reviews"),
-        docData
-      );
+      await addDoc(collection(db, "reviews"), docData);
 
       toast.success("Submitted for approval.");
       resetForm();
@@ -245,7 +242,8 @@ export default function GenerateTab() {
         new Date(reviewDate + "T00:00:00Z")
       );
       const q = query(
-        collection(db, "hotels", selectedHotelId, "reviews"),
+        collection(db, "reviews"),
+        where("hotelId", "==", selectedHotelId),
         where("ota", "==", ota),
         where("reviewDate", "==", reviewDateTs)
       );

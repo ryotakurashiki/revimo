@@ -67,7 +67,7 @@ export default function ReviewCard({ review, hotelName, user }: ReviewCardProps)
     setFinalReply(review.staffReply ?? "");
   }, [review.staffReply]);
 
-  const reviewDocRef = doc(db, "hotels", review.hotelId, "reviews", review.id);
+  const reviewDocRef = doc(db, "reviews", review.id);
 
   const handlePointerDown = () => {
     longPressRef.current = false;
