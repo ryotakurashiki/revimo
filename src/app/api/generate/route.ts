@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateReply } from "@/lib/claude";
+import { generateReply } from "@/lib/openai";
 
 export async function POST(req: NextRequest) {
   try {
