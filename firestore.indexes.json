@@ -1,0 +1,155 @@
+{
+  "indexes": [
+    // ── 重複チェック ─────────────────────────────────────────────────────────────
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "ota", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "ASCENDING" }
+      ]
+    },
+
+    // ── Inbox（staff: 自ホテルの action needed / pending） ─────────────────────
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+
+    // ── Inbox（staff: 自ホテルの show completed） ─────────────────────────────
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "managerActionAt", "order": "DESCENDING" }
+      ]
+    },
+
+    // ── Inbox（manager: 全ホテルの show completed） ────────────────────────────
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "managerActionAt", "order": "DESCENDING" }
+      ]
+    },
+
+    // ── Statistics チャート ───────────────────────────────────────────────────
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "ASCENDING" }
+      ]
+    },
+
+    // ── Statistics list（8パターン: ota × nationality × reviewDate の全組み合わせ）
+    // hotelId + rating は常に存在。reviewDate は orderBy 兼 range filter。
+
+    // [1] ota:- nationality:- reviewDate:-
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "DESCENDING" }
+      ]
+    },
+
+    // [2] ota:✓ nationality:- reviewDate:-
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "ota", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "DESCENDING" }
+      ]
+    },
+
+    // [3] ota:- nationality:✓ reviewDate:-
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "nationality", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "DESCENDING" }
+      ]
+    },
+
+    // [4] ota:✓ nationality:✓ reviewDate:-
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "ota", "order": "ASCENDING" },
+        { "fieldPath": "nationality", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "DESCENDING" }
+      ]
+    },
+
+    // [5] ota:- nationality:- reviewDate:✓
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "ASCENDING" }
+      ]
+    },
+
+    // [6] ota:✓ nationality:- reviewDate:✓
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "ota", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "ASCENDING" }
+      ]
+    },
+
+    // [7] ota:- nationality:✓ reviewDate:✓
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "nationality", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "ASCENDING" }
+      ]
+    },
+
+    // [8] ota:✓ nationality:✓ reviewDate:✓
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "ota", "order": "ASCENDING" },
+        { "fieldPath": "nationality", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "reviewDate", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
