@@ -35,6 +35,33 @@ const OTA_OPTIONS: OTA[] = [
   "Other",
 ];
 
+/**
+ * Chrome拡張機能（revimo-extension）との連携:
+ * 拡張機能のcontent scriptはデータを sessionStorage と "revimo:input" カスタムイベントの
+ * 両方で送ってくる。Reactのマウントが間に合わずイベントを取り逃した場合でも
+ * sessionStorage から読み取れるようにフォールバックしている。
+ */
+const EXTENSION_SESSION_KEY = "revimoInput";
+
+function subscribeExtensionInput({ onLoad }: { onLoad: (input: RevimoInput) => void }) {
+  // マウント時にsessionStorageを確認（イベントより先にマウントが間に合わなかった場合）
+  const stored = sessionStorage.getItem(EXTENSION_SESSION_KEY);
+  if (stored) {
+    sessionStorage.removeItem(EXTENSION_SESSION_KEY);
+    onLoad(JSON.parse(stored));
+    return () => {};
+  }
+
+  // sessionStorageになければカスタムイベントを待つ
+  const handler = (e: Event) => {
+    const input = (e as CustomEvent<RevimoInput>).detail;
+    if (!input) return;
+    onLoad(input);
+  };
+  window.addEventListener("revimo:input", handler);
+  return () => window.removeEventListener("revimo:input", handler);
+}
+
 function detectLanguageName(text: string): string | null {
   if (!text.trim()) return null;
   const kanaCount = (text.match(/[\u3040-\u309f\u30a0-\u30ff]/g) ?? []).length;
@@ -117,23 +144,22 @@ export default function GenerateTab() {
     });
   }, [user]);
 
-  // Auto-fill from Chrome extension via chrome.storage.local
+  // Chrome拡張機能（revimo-extension）との連携:
+  // 拡張機能がBooking.com等の口コミページで「Generate Reply with Revimo」ボタンを押すと、
+  // 口コミ情報をchrome.storage.localに保存してこのページを開く。
+  // ページロード時にその値を読み取ってフォームに自動入力し、読み取り後は削除する。
   useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const chromeObj = (typeof window !== "undefined" ? (window as any).chrome : undefined);
-    if (!chromeObj?.storage) return;
-    chromeObj.storage.local.get("revimoInput", (result: { revimoInput?: RevimoInput }) => {
-      const input = result.revimoInput;
-      if (!input) return;
-      if (input.ota) setOta(input.ota as OTA);
-      if (input.reviewText) setReviewText(input.reviewText);
-      if (input.rating != null) setRating(input.rating);
-      if (input.guestName) setGuestName(input.guestName);
-      if (input.nationality) setNationality(input.nationality);
-      if (input.roomType) setRoomType(input.roomType);
-      if (input.nights != null) setNights(String(input.nights));
-      if (input.reviewDate) setReviewDate(input.reviewDate);
-      chromeObj.storage.local.remove("revimoInput");
+    return subscribeExtensionInput({
+      onLoad: (input) => {
+        if (input.ota) setOta(input.ota as OTA);
+        if (input.reviewText) setReviewText(input.reviewText);
+        if (input.rating != null) setRating(input.rating);
+        if (input.guestName) setGuestName(input.guestName);
+        if (input.nationality) setNationality(input.nationality);
+        if (input.roomType) setRoomType(input.roomType);
+        if (input.nights != null) setNights(String(input.nights));
+        if (input.reviewDate) setReviewDate(input.reviewDate);
+      },
     });
   }, []);
 
