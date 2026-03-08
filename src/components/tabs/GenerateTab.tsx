@@ -13,6 +13,17 @@ import {
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { Hotel, OTA } from "@/types";
+
+interface RevimoInput {
+  ota: string;
+  reviewText: string | null;
+  rating: number | null;
+  guestName: string | null;
+  nationality: string | null;
+  roomType: string | null;
+  nights: number | null;
+  reviewDate: string | null; // YYYY-MM-DD
+}
 import toast from "react-hot-toast";
 
 const OTA_OPTIONS: OTA[] = [
@@ -105,6 +116,26 @@ export default function GenerateTab() {
       if (user?.hotelId) setSelectedHotelId(user.hotelId);
     });
   }, [user]);
+
+  // Auto-fill from Chrome extension via chrome.storage.local
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const chromeObj = (typeof window !== "undefined" ? (window as any).chrome : undefined);
+    if (!chromeObj?.storage) return;
+    chromeObj.storage.local.get("revimoInput", (result: { revimoInput?: RevimoInput }) => {
+      const input = result.revimoInput;
+      if (!input) return;
+      if (input.ota) setOta(input.ota as OTA);
+      if (input.reviewText) setReviewText(input.reviewText);
+      if (input.rating != null) setRating(input.rating);
+      if (input.guestName) setGuestName(input.guestName);
+      if (input.nationality) setNationality(input.nationality);
+      if (input.roomType) setRoomType(input.roomType);
+      if (input.nights != null) setNights(String(input.nights));
+      if (input.reviewDate) setReviewDate(input.reviewDate);
+      chromeObj.storage.local.remove("revimoInput");
+    });
+  }, []);
 
   useEffect(() => {
     setDetectedLang(detectLanguageName(reviewText));
