@@ -1,4 +1,4 @@
-# ReplyAI 詳細仕様書
+# Revimo 詳細仕様書
 
 ## 目次
 
@@ -93,22 +93,31 @@ pending → rejected → done
 
 ```
 /app
-  /login          ログイン画面
-  /               メインアプリ（タブ構成）
+  /login                  ログイン画面
+  /(app)                  認証済みユーザー向けレイアウト（route group）
+    layout.tsx            共通ヘッダー・ナビゲーション・認証ガード
+    /inbox                Inboxタブ
+    /generate             Generate Replyタブ
+    /statistics           Statisticsタブ
+    /settings             Settingsタブ
+  page.tsx                / → /inbox リダイレクト
 /components
   /tabs
     GenerateTab.tsx
     InboxTab.tsx
     StatisticsTab.tsx
     SettingsTab.tsx
-  /ui             共通UIコンポーネント
+  /ui                     共通UIコンポーネント
+/contexts
+  AuthContext.tsx          認証状態管理
+  InboxBadgeContext.tsx    Inboxバッジ数共有
 /lib
-  firebase.ts     Firebase初期化
-  claude.ts       Claude API呼び出し
-  translate.ts    Google Translate API呼び出し
-  hash.ts         SHA-256ハッシュ生成
+  firebase.ts             Firebase初期化
+  openai.ts               OpenAI API呼び出し
+  translate.ts            Google Translate API呼び出し
+  hash.ts                 SHA-256ハッシュ生成
 /types
-  index.ts        型定義
+  index.ts                型定義
 ```
 
 ### データフロー
@@ -241,7 +250,10 @@ pending → rejected → done
 ### ルーティング
 
 - 未ログイン → `/login` にリダイレクト
-- ログイン済みの `/login` アクセス → `/` にリダイレクト
+- ログイン済みの `/login` アクセス → `/inbox` にリダイレクト
+- `/` → `/inbox` にリダイレクト（Next.js server redirect）
+- 各タブは独立したパス（`/inbox`、`/generate`、`/statistics`、`/settings`）
+- ナビゲーションは `Link` コンポーネントによるクライアントサイド遷移
 
 ---
 
@@ -261,12 +273,14 @@ pending → rejected → done
 
 **処理フロー**
 1. Firebase AuthのsignInWithEmailAndPasswordを呼び出し
-2. 成功 → `/` にリダイレクト
+2. 成功 → `/inbox` にリダイレクト
 3. 失敗 → "Incorrect email or password." を表示
 
 ---
 
 ### 6.2 Generate Replyタブ
+
+**URL**: `/generate`
 
 #### レイアウト
 
@@ -357,6 +371,8 @@ pending → rejected → done
 
 ### 6.3 Inboxタブ
 
+**URL**: `/inbox`
+
 #### 表示対象
 
 | ロール | 表示範囲 |
@@ -427,6 +443,8 @@ pending → rejected → done
 
 ### 6.4 Statisticsタブ
 
+**URL**: `/statistics`
+
 #### 週次グラフ（上部）
 
 **ホテル選択**
@@ -491,6 +509,8 @@ pending → rejected → done
 ---
 
 ### 6.5 Settingsタブ
+
+**URL**: `/settings`
 
 #### アクセス権限
 
