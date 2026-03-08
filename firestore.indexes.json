@@ -52,6 +52,57 @@
       ]
     },
 
+    // ── Statistics aggregate用（getAggregateFromServer、orderByなし）────────────
+    // reviewDateフィルターなしの場合、list用index（reviewDate DESC付き）は使えない
+
+    // [agg-1] ota:- nationality:-
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "__name__", "order": "ASCENDING" }
+      ]
+    },
+
+    // [agg-2] ota:✓ nationality:-
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "ota", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "__name__", "order": "ASCENDING" }
+      ]
+    },
+
+    // [agg-3] ota:- nationality:✓
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "nationality", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "__name__", "order": "ASCENDING" }
+      ]
+    },
+
+    // [agg-4] ota:✓ nationality:✓
+    {
+      "collectionGroup": "reviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hotelId", "order": "ASCENDING" },
+        { "fieldPath": "ota", "order": "ASCENDING" },
+        { "fieldPath": "nationality", "order": "ASCENDING" },
+        { "fieldPath": "rating", "order": "ASCENDING" },
+        { "fieldPath": "__name__", "order": "ASCENDING" }
+      ]
+    },
+
     // ── Statistics list（8パターン: ota × nationality × reviewDate の全組み合わせ）
     // hotelId + rating は常に存在。reviewDate は orderBy 兼 range filter。
 
