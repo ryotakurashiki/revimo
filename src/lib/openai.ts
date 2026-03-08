@@ -19,6 +19,7 @@ interface GenerateReplyParams {
   roomType?: string;
   nights?: number;
   reviewText: string;
+  detectedLang?: string | null;
 }
 
 export async function generateReply(params: GenerateReplyParams): Promise<string> {
@@ -35,8 +36,7 @@ export async function generateReply(params: GenerateReplyParams): Promise<string
     reviewText,
   } = params;
 
-  const isJapanese = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff]/.test(reviewText);
-  const replyLanguage = isJapanese ? "Japanese" : "English";
+  const replyLanguage = detectedLang === "Japanese" ? "Japanese" : "English";
   const cacheKey = `${hotel.id}-review-${CACHE_VERSION}`;
 
   // developer: 固定プロンプト（24hキャッシュ対象）

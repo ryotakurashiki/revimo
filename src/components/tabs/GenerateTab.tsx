@@ -26,7 +26,9 @@ const OTA_OPTIONS: OTA[] = [
 
 function detectLanguageName(text: string): string | null {
   if (!text.trim()) return null;
-  if (/[\u3040-\u309f\u30a0-\u30ff]/.test(text)) return "Japanese";
+  const kanaCount = (text.match(/[\u3040-\u309f\u30a0-\u30ff]/g) ?? []).length;
+  const totalChars = text.replace(/\s/g, "").length;
+  if (totalChars > 0 && kanaCount / totalChars >= 0.1) return "Japanese";
   if (/[\uac00-\ud7af]/.test(text)) return "Korean";
   if (/[\u4e00-\u9fff]/.test(text)) return "Chinese";
   if (/[\u0600-\u06ff]/.test(text)) return "Arabic";
@@ -146,6 +148,7 @@ export default function GenerateTab() {
           roomType: roomType || undefined,
           nights: nights ? Number(nights) : undefined,
           reviewText,
+          detectedLang,
         }),
       });
       if (!res.ok) throw new Error();
