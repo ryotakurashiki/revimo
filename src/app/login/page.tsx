@@ -17,7 +17,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!loading && firebaseUser) {
-      router.replace("/");
+      router.replace("/inbox");
     }
   }, [firebaseUser, loading, router]);
 
@@ -27,7 +27,7 @@ export default function LoginPage() {
     setError("");
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      router.replace("/");
+      router.replace("/inbox");
     } catch {
       setError("Incorrect email or password.");
       setSigningIn(false);

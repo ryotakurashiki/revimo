@@ -11,20 +11,18 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { useInboxBadge } from "@/contexts/InboxBadgeContext";
 import { Hotel, Review } from "@/types";
 import ReviewCard from "@/components/inbox/ReviewCard";
-
-interface InboxTabProps {
-  onBadgeCount: (count: number) => void;
-}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toReview(d: { id: string; data: () => any }): Review {
   return { id: d.id, ...d.data() } as Review;
 }
 
-export default function InboxTab({ onBadgeCount }: InboxTabProps) {
+export default function InboxTab() {
   const { user } = useAuth();
+  const { setInboxBadge } = useInboxBadge();
 
   const [hotelsMap, setHotelsMap] = useState<Record<string, Hotel>>({});
   const [actionNeeded, setActionNeeded] = useState<Review[]>([]);
@@ -86,8 +84,8 @@ export default function InboxTab({ onBadgeCount }: InboxTabProps) {
   useEffect(() => {
     const count =
       user?.role === "manager" ? pendingItems.length : actionNeeded.length;
-    onBadgeCount(count);
-  }, [user?.role, actionNeeded.length, pendingItems.length, onBadgeCount]);
+    setInboxBadge(count);
+  }, [user?.role, actionNeeded.length, pendingItems.length, setInboxBadge]);
 
   if (!user) return null;
 
