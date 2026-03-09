@@ -180,7 +180,7 @@ export default function GenerateTab() {
   const feedbackComplete =
     feedback === "good" || (feedback === "bad" && !!feedbackComment.trim());
 
-  const canGenerate = !!reviewText.trim() && !!selectedHotelId && !!ota && !!reviewDate && !generating;
+  const canGenerate = !!selectedHotelId && !!ota && !!reviewDate && !generating;
 
   const canSubmit =
     !!staffReply.trim() &&
@@ -255,7 +255,7 @@ export default function GenerateTab() {
     // Translate
     let reviewTextEn: string | null = null;
     let reviewTextLang: string | null = null;
-    try {
+    if (reviewText.trim()) try {
       const res = await fetch("/api/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -449,7 +449,7 @@ export default function GenerateTab() {
         {/* Review Text */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Review Text <span className="text-red-500">*</span>
+            Review Text
           </label>
           <textarea
             value={reviewText}
