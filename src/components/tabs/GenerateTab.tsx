@@ -161,6 +161,7 @@ export default function GenerateTab() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [duplicateReviewData, setDuplicateReviewData] = useState<Record<string, any> | null>(null);
   const [detectedLang, setDetectedLang] = useState<string | null>(null);
+  const [manualReplyLang, setManualReplyLang] = useState<"English" | "Japanese" | null>(null);
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
   useEffect(() => {
@@ -195,8 +196,15 @@ export default function GenerateTab() {
   }, []);
 
   useEffect(() => {
-    setDetectedLang(detectLanguageName(reviewText));
-  }, [reviewText]);
+    if (reviewText.trim()) {
+      setDetectedLang(detectLanguageName(reviewText));
+    } else if (nationality.trim()) {
+      const n = nationality.trim().toUpperCase();
+      setDetectedLang(/^(JP|JAPAN|JAPANESE)$/.test(n) ? "Japanese" : "English");
+    } else {
+      setDetectedLang(null);
+    }
+  }, [reviewText, nationality]);
 
   useEffect(() => {
     if (ota !== "Expedia") setIsInhouse(false);
@@ -209,7 +217,15 @@ export default function GenerateTab() {
 
   const isBookingComNoText = ota === "Booking.com" && !reviewText.trim();
 
-  const canGenerate = !!selectedHotelId && !!ota && !!reviewDate && !generating && !isBookingComNoText;
+  const needsManualLang = !reviewText.trim() && !nationality.trim() && !isBookingComNoText;
+
+  const canGenerate =
+    !!selectedHotelId &&
+    !!ota &&
+    !!reviewDate &&
+    !generating &&
+    !isBookingComNoText &&
+    (!needsManualLang || !!manualReplyLang);
 
   const canRegisterAsDone = isBookingComNoText && !!staffName.trim() && !!selectedHotelId && !!ota && !!reviewDate && !submitting;
 
@@ -240,7 +256,7 @@ export default function GenerateTab() {
           roomType: roomType || undefined,
           nights: nights ? Number(nights) : undefined,
           reviewText,
-          detectedLang,
+          detectedLang: detectedLang ?? manualReplyLang,
         }),
       });
       if (!res.ok) throw new Error();
@@ -257,12 +273,16 @@ export default function GenerateTab() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const checkDuplicate = async (reviewTextToHash: string): Promise<Record<string, any> | null> => {
     const reviewTextHash = await hashReviewText(reviewTextToHash);
-    const reviewDateTs = Timestamp.fromDate(new Date(reviewDate + "T00:00:00Z"));
+    const startOfDay = Timestamp.fromDate(new Date(reviewDate + "T00:00:00Z"));
+    const nextDayDate = new Date(reviewDate + "T00:00:00Z");
+    nextDayDate.setUTCDate(nextDayDate.getUTCDate() + 1);
+    const startOfNextDay = Timestamp.fromDate(nextDayDate);
     const q = query(
       collection(db, "reviews"),
       where("hotelId", "==", selectedHotelId),
       where("ota", "==", ota),
-      where("reviewDate", "==", reviewDateTs)
+      where("reviewDate", ">=", startOfDay),
+      where("reviewDate", "<", startOfNextDay)
     );
     const snap = await getDocs(q);
     const match = snap.docs.find((d) => {
@@ -436,6 +456,7 @@ export default function GenerateTab() {
     setFeedback(null);
     setFeedbackComment("");
     setStaffName("");
+    setManualReplyLang(null);
     setSubmitting(false);
     setSubmitAttempted(false);
     setShowDuplicateWarning(false);
@@ -662,6 +683,29 @@ export default function GenerateTab() {
           </div>
         ) : (
           <>
+            {needsManualLang && (
+              <div className="space-y-2">
+                <p className="text-xs text-gray-500">
+                  Please select a reply language (no review text or nationality provided).
+                </p>
+                <div className="flex gap-2">
+                  {(["English", "Japanese"] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setManualReplyLang(lang)}
+                      className={`flex-1 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
+                        manualReplyLang === lang
+                          ? "bg-blue-600 text-white border-blue-600"
+                          : "bg-white text-gray-700 border-gray-300 hover:border-blue-400"
+                      }`}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {showDuplicateWarning && duplicateReviewData && (
               <DuplicateWarning
                 data={duplicateReviewData}
