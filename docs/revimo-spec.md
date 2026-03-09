@@ -639,9 +639,10 @@ Submit for Approval押下時：
 
 1. reviewTextHash = SHA-256(reviewText.trim().toLowerCase()) を生成
 2. Firestoreクエリ：
-   where("ota", "==", {入力ota})
+   where("hotelId", "==", {選択ホテルId})
+   AND where("ota", "==", {入力ota})
    AND where("reviewDate", "==", {入力reviewDate})
-   → 同OTA・同日付のドキュメントのみ取得（数件程度）
+   → 同ホテル・同OTA・同日付のドキュメントのみ取得（数件程度）
 3. 取得結果の中でreviewTextHashが一致するものがあるか確認
 4. 一致あり → UI上に警告表示
    "This review may already be registered. Continue anyway?"
