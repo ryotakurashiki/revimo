@@ -227,27 +227,25 @@ export default function GenerateTab() {
     if (!selectedHotel) return;
 
     // Duplicate check before calling LLM
-    if (reviewDate) {
-      try {
-        const reviewTextHash = await hashReviewText(reviewText);
-        const reviewDateTs = Timestamp.fromDate(new Date(reviewDate + "T00:00:00Z"));
-        const q = query(
-          collection(db, "reviews"),
-          where("hotelId", "==", selectedHotelId),
-          where("ota", "==", ota),
-          where("reviewDate", "==", reviewDateTs)
-        );
-        const snap = await getDocs(q);
-        const isDuplicate = snap.docs.some(
-          (d) => d.data().reviewTextHash === reviewTextHash
-        );
-        if (isDuplicate) {
-          setShowDuplicateWarning(true);
-          return;
-        }
-      } catch {
-        // duplicate check failed, proceed
+    try {
+      const reviewTextHash = await hashReviewText(reviewText);
+      const reviewDateTs = Timestamp.fromDate(new Date(reviewDate + "T00:00:00Z"));
+      const q = query(
+        collection(db, "reviews"),
+        where("hotelId", "==", selectedHotelId),
+        where("ota", "==", ota),
+        where("reviewDate", "==", reviewDateTs)
+      );
+      const snap = await getDocs(q);
+      const isDuplicate = snap.docs.some(
+        (d) => d.data().reviewTextHash === reviewTextHash
+      );
+      if (isDuplicate) {
+        setShowDuplicateWarning(true);
+        return;
       }
+    } catch {
+      // duplicate check failed, proceed
     }
 
     await doGenerate();
