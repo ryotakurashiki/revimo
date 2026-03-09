@@ -34,6 +34,7 @@ export async function generateReply(params: GenerateReplyParams): Promise<string
     roomType,
     nights,
     reviewText,
+    detectedLang,
   } = params;
 
   const replyLanguage = detectedLang === "Japanese" ? "Japanese" : "English";
