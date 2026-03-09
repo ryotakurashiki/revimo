@@ -68,7 +68,7 @@ export default function InboxTab() {
         base,
         ...hotelFilter,
         where("status", "==", "done"),
-        where("managerActionAt", ">=", oneWeekAgo)
+        where("createdAt", ">=", oneWeekAgo)
       ),
       (snap) => setCompletedItems(snap.docs.map(toReview)),
       (err) => console.error("[Inbox] completed:", err)
