@@ -299,7 +299,7 @@ pending → rejected → done
 | OTA / Platform | select | required。選択肢: Booking.com / Agoda / Expedia / Trip.com / Google Map / Other |
 | Review Date | input type="date" | required |
 | Rating | range slider（0〜10、0.1刻み）+ 数値表示 | isInhouse=falseの場合required |
-| Review Text | textarea | required |
+| Review Text | textarea | optional |
 
 **Inhouse Reviewチェックボックス**
 - OTAが"Expedia"のときのみ表示
@@ -319,7 +319,7 @@ pending → rejected → done
 | Nights | input number（min=1） |
 
 **Generate Replyボタン**
-- 活性条件：reviewText入力済み AND hotel選択済み AND 生成中でない
+- 活性条件：hotel選択済み AND OTA選択済み AND reviewDate入力済み AND 生成中でない
 - 非活性時はグレー表示
 
 #### 右カラム：Reply & Submission
@@ -356,7 +356,7 @@ pending → rejected → done
    - "This review may already be registered. Continue anyway?" を表示
    - Cancel → ボタンをenabledに戻す
    - Continue → 4へ
-4. Google Translate APIで翻訳
+4. Google Translate APIで翻訳（reviewTextが空の場合はスキップ）
    - reviewTextLang を検出
    - reviewTextEn を生成（enの場合はreviewTextをそのままコピー）
 5. Firestoreにドキュメントを初回作成
