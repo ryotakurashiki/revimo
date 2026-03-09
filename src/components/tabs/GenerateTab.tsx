@@ -180,7 +180,11 @@ export default function GenerateTab() {
   const feedbackComplete =
     feedback === "good" || (feedback === "bad" && !!feedbackComment.trim());
 
-  const canGenerate = !!selectedHotelId && !!ota && !!reviewDate && !generating;
+  const isBookingComNoText = ota === "Booking.com" && !reviewText.trim();
+
+  const canGenerate = !!selectedHotelId && !!ota && !!reviewDate && !generating && !isBookingComNoText;
+
+  const canRegisterAsDone = isBookingComNoText && !!staffName.trim() && !!selectedHotelId && !!ota && !!reviewDate && !submitting;
 
   const canSubmit =
     !!staffReply.trim() &&
@@ -325,6 +329,40 @@ export default function GenerateTab() {
     if (!canSubmit) return;
     setSubmitting(true);
     await doSubmit();
+  };
+
+  const handleRegisterAsDone = async () => {
+    setSubmitAttempted(true);
+    if (!canRegisterAsDone) return;
+    setSubmitting(true);
+    try {
+      const reviewDateTs = Timestamp.fromDate(new Date(reviewDate + "T00:00:00Z"));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const docData: Record<string, any> = {
+        hotelId: selectedHotelId,
+        ota,
+        reviewDate: reviewDateTs,
+        reviewText: "",
+        reviewTextHash: await hashReviewText(""),
+        staffName,
+        status: "done",
+        doneAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (isInhouse) docData.isInhouse = true;
+      if (!isInhouse) docData.rating = rating;
+      if (guestName) docData.guestName = guestName;
+      if (nationality) docData.nationality = nationality;
+      if (roomType) docData.roomType = roomType;
+      if (nights) docData.nights = Number(nights);
+      await addDoc(collection(db, "reviews"), docData);
+      toast.success("Registered.");
+      resetForm();
+    } catch {
+      toast.error("Failed to register. Please try again.");
+      setSubmitting(false);
+    }
   };
 
   const resetForm = () => {
@@ -550,19 +588,51 @@ export default function GenerateTab() {
           </div>
         )}
 
-        {/* Generate button */}
-        <button
-          onClick={handleGenerate}
-          disabled={!canGenerate}
-          className="w-full flex items-center justify-center gap-2 bg-gray-800 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        >
-          {generating && <Spinner />}
-          {generating ? "Generating..." : "Generate Reply"}
-        </button>
+        {/* Booking.com no-text: register as done */}
+        {isBookingComNoText ? (
+          <div className="space-y-4">
+            <div className="bg-amber-50 border border-amber-300 rounded-lg p-4">
+              <p className="text-sm text-amber-800">
+                Booking.com reviews without text cannot be replied to. You can register this review for statistics only.
+              </p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Your Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={staffName}
+                onChange={(e) => setStaffName(e.target.value)}
+                className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  submitAttempted && !staffName.trim() ? "border-red-400" : "border-gray-300"
+                }`}
+                placeholder="Your name"
+              />
+            </div>
+            <button
+              onClick={handleRegisterAsDone}
+              disabled={!canRegisterAsDone}
+              className="w-full flex items-center justify-center gap-2 bg-gray-800 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              {submitting && <Spinner />}
+              {submitting ? "Registering..." : "Register for Statistics"}
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={handleGenerate}
+            disabled={!canGenerate}
+            className="w-full flex items-center justify-center gap-2 bg-gray-800 text-white rounded-lg py-2.5 text-sm font-medium hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            {generating && <Spinner />}
+            {generating ? "Generating..." : "Generate Reply"}
+          </button>
+        )}
       </div>
 
       {/* ── Right column: Reply & Submission ── */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+      {!isBookingComNoText && <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
         <h2 className="text-base font-semibold text-gray-900">
           Reply & Submission
         </h2>
@@ -676,7 +746,7 @@ export default function GenerateTab() {
           {submitting && <Spinner />}
           {submitting ? "Submitting..." : "Submit for Approval"}
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
