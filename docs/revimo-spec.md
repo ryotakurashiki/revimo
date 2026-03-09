@@ -601,12 +601,10 @@ Example Replies (English):
 [user role（キャッシュ対象外）]
 Please write your reply in {Japanese|English}.
 
-OTA: {ota}
 Review Date: {reviewDate}
 Rating: {rating} / 10  ※ isInhouse=trueの場合は省略
 Nationality: {nationality}（あれば）
 Room Type: {roomType}（あれば）
-Nights: {nights}（あれば）
 Guest Name: {guestName}（あれば）
 Review:
 {reviewText}
