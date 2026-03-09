@@ -180,7 +180,7 @@ export default function GenerateTab() {
   const feedbackComplete =
     feedback === "good" || (feedback === "bad" && !!feedbackComment.trim());
 
-  const canGenerate = !!reviewText.trim() && !!selectedHotelId && !generating;
+  const canGenerate = !!reviewText.trim() && !!selectedHotelId && !!ota && !!reviewDate && !generating;
 
   const canSubmit =
     !!staffReply.trim() &&
