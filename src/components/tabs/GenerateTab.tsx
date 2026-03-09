@@ -191,8 +191,8 @@ export default function GenerateTab() {
     feedbackComplete &&
     !submitting;
 
-  const handleGenerate = async () => {
-    if (!selectedHotel) return;
+  const doGenerate = async () => {
+    setShowDuplicateWarning(false);
     setGenerating(true);
     try {
       const res = await fetch("/api/generate", {
@@ -223,9 +223,37 @@ export default function GenerateTab() {
     }
   };
 
-  const doSubmit = async () => {
-    setShowDuplicateWarning(false);
+  const handleGenerate = async () => {
+    if (!selectedHotel) return;
 
+    // Duplicate check before calling LLM
+    if (reviewDate) {
+      try {
+        const reviewTextHash = await hashReviewText(reviewText);
+        const reviewDateTs = Timestamp.fromDate(new Date(reviewDate + "T00:00:00Z"));
+        const q = query(
+          collection(db, "reviews"),
+          where("hotelId", "==", selectedHotelId),
+          where("ota", "==", ota),
+          where("reviewDate", "==", reviewDateTs)
+        );
+        const snap = await getDocs(q);
+        const isDuplicate = snap.docs.some(
+          (d) => d.data().reviewTextHash === reviewTextHash
+        );
+        if (isDuplicate) {
+          setShowDuplicateWarning(true);
+          return;
+        }
+      } catch {
+        // duplicate check failed, proceed
+      }
+    }
+
+    await doGenerate();
+  };
+
+  const doSubmit = async () => {
     // Translate
     let reviewTextEn: string | null = null;
     let reviewTextLang: string | null = null;
@@ -298,32 +326,6 @@ export default function GenerateTab() {
     setSubmitAttempted(true);
     if (!canSubmit) return;
     setSubmitting(true);
-
-    // Duplicate check
-    try {
-      const reviewTextHash = await hashReviewText(reviewText);
-      const reviewDateTs = Timestamp.fromDate(
-        new Date(reviewDate + "T00:00:00Z")
-      );
-      const q = query(
-        collection(db, "reviews"),
-        where("hotelId", "==", selectedHotelId),
-        where("ota", "==", ota),
-        where("reviewDate", "==", reviewDateTs)
-      );
-      const snap = await getDocs(q);
-      const isDuplicate = snap.docs.some(
-        (d) => d.data().reviewTextHash === reviewTextHash
-      );
-      if (isDuplicate) {
-        setShowDuplicateWarning(true);
-        setSubmitting(false);
-        return;
-      }
-    } catch {
-      // Duplicate check failed — proceed anyway
-    }
-
     await doSubmit();
   };
 
@@ -527,6 +529,29 @@ export default function GenerateTab() {
           </div>
         </div>
 
+        {/* Duplicate warning */}
+        {showDuplicateWarning && (
+          <div className="bg-amber-50 border border-amber-300 rounded-lg p-4">
+            <p className="text-sm text-amber-800 font-medium mb-3">
+              This review may already be registered. Generate anyway?
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowDuplicateWarning(false)}
+                className="flex-1 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={doGenerate}
+                className="flex-1 py-1.5 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Generate button */}
         <button
           onClick={handleGenerate}
@@ -643,31 +668,6 @@ export default function GenerateTab() {
           />
         </div>
 
-        {/* Duplicate warning */}
-        {showDuplicateWarning && (
-          <div className="bg-amber-50 border border-amber-300 rounded-lg p-4">
-            <p className="text-sm text-amber-800 font-medium mb-3">
-              This review may already be registered. Continue anyway?
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  setShowDuplicateWarning(false);
-                  setSubmitting(false);
-                }}
-                className="flex-1 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={doSubmit}
-                className="flex-1 py-1.5 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
-              >
-                Continue
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Submit button */}
         <button
