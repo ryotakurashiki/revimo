@@ -643,40 +643,56 @@ Review:
 
 ### 目的
 
-同じ口コミの二重登録を防ぎ、統計精度の維持・API利用料金の削減を図る。
+同じ口コミの二重登録を防ぎ、統計精度の維持・LLM API利用料金の削減を図る。
+
+### 実行タイミング
+
+- **Generate Replyボタン押下時**（LLM APIを叩く前）
+- Booking.com no-textフローの **Register for Statisticsボタン押下時**
 
 ### 処理フロー
 
 ```
-Submit for Approval押下時：
-
 1. reviewTextHash = SHA-256(reviewText.trim().toLowerCase()) を生成
-2. Firestoreクエリ：
+   （reviewTextが空の場合は hash("") を使用）
+2. Firestoreクエリ（範囲クエリ）：
    where("hotelId", "==", {選択ホテルId})
    AND where("ota", "==", {入力ota})
-   AND where("reviewDate", "==", {入力reviewDate})
-   → 同ホテル・同OTA・同日付のドキュメントのみ取得（数件程度）
-3. 取得結果の中でreviewTextHashが一致するものがあるか確認
-4. 一致あり → UI上に警告表示
-   "This review may already be registered. Continue anyway?"
-   → Cancel or Continue をスタッフが選択
-5. 一致なし or Continue選択 → 通常のSubmit処理へ
+   AND where("reviewDate", ">=", {入力日付のUTC 0:00})
+   AND where("reviewDate", "<",  {翌日のUTC 0:00})
+   → 同ホテル・同OTA・同暦日（UTC）のドキュメントのみ取得
+3. 取得結果の中で以下をすべて満たすものがあるか確認：
+   - reviewTextHash が一致する
+   - フォームにguestNameが入力されている場合 → guestNameも一致する
+   - フォームにnationalityが入力されている場合 → nationalityも一致する
+4. 一致あり → 既存レビューの情報（OTA・日付・ゲスト名・国籍・口コミ本文）を
+   ボタン直上に警告表示し、Cancel / Continue をスタッフが選択
+5. 一致なし or Continue選択 → Generate / Register処理へ
 ```
 
 ### ハッシュ生成
 
+ブラウザの `crypto.subtle`（Web Crypto API）を使用：
+
 ```typescript
-import crypto from 'crypto';
-const hash = crypto
-  .createHash('sha256')
-  .update(reviewText.trim().toLowerCase())
-  .digest('hex');
+const normalized = reviewText.trim().toLowerCase();
+const data = new TextEncoder().encode(normalized);
+const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+const hash = Array.from(new Uint8Array(hashBuffer))
+  .map((b) => b.toString(16).padStart(2, "0"))
+  .join("");
 ```
+
+### reviewDateのクエリについて
+
+equality（`==`）ではなく暦日範囲クエリ（`>= UTC 0:00` AND `< 翌日 UTC 0:00`）を使用する。
+これはreviewDateフィールドの保存値が必ずしもUTC 0:00とは限らないため。
 
 ### 設計方針
 
 - 完全ブロックはしない（誤検知時の運用を考慮）
 - 警告表示のみで、スタッフが最終判断
+- 既存レビューの情報を警告内に表示し、スタッフが目視で確認できるようにする
 
 ---
 
