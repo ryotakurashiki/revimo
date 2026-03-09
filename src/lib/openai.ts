@@ -61,14 +61,12 @@ ${hotel.replyExample}`;
   const userLines: string[] = [
     `Please write your reply in ${replyLanguage}.`,
     "",
-    `OTA: ${ota}`,
     `Review Date: ${reviewDate}`,
   ];
 
   if (!isInhouse && rating !== undefined) userLines.push(`Rating: ${rating} / 10`);
   if (nationality) userLines.push(`Nationality: ${nationality}`);
   if (roomType) userLines.push(`Room Type: ${roomType}`);
-  if (nights !== undefined) userLines.push(`Nights: ${nights}`);
   if (guestName) userLines.push(`Guest Name: ${guestName}`);
   userLines.push("Review:", reviewText);
 
