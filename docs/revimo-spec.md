@@ -238,8 +238,8 @@ pending → rejected → done
 
 | 機能 | staff | manager |
 |---|---|---|
-| Generate Reply（自ホテル） | ○ | ○ |
-| Generate Reply（他ホテル） | ○ | ○ |
+| Generate Reply（自ホテルのみ） | ○ | - |
+| Generate Reply（全ホテル） | - | ○ |
 | Inbox表示（自ホテルのみ） | ○ | - |
 | Inbox表示（全ホテル） | - | ○ |
 | Approve/Reject | - | ○ |
@@ -295,7 +295,7 @@ pending → rejected → done
 
 | 項目 | 要素 | バリデーション |
 |---|---|---|
-| Hotel | ボタン選択（Hotel A / Hotel B） | required |
+| Hotel | ボタン選択（manager: 全ホテル / staff: 主担当ホテルのみ） | required |
 | OTA / Platform | select | required。選択肢: Booking.com / Agoda / Expedia / Trip.com / Google Map / Other |
 | Review Date | input type="date" | required |
 | Rating | range slider（0〜10、0.1刻み）+ 数値表示 | isInhouse=falseの場合required |
