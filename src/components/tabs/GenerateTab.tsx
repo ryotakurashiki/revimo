@@ -138,8 +138,12 @@ export default function GenerateTab() {
 
   useEffect(() => {
     getDocs(collection(db, "hotels")).then((snap) => {
-      const data = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Hotel));
-      setHotels(data);
+      const allHotels = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Hotel));
+      const visibleHotels =
+        user?.role === "manager"
+          ? allHotels
+          : allHotels.filter((h) => h.id === user?.hotelId);
+      setHotels(visibleHotels);
       if (user?.hotelId) setSelectedHotelId(user.hotelId);
     });
   }, [user]);
