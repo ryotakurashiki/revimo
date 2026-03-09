@@ -305,9 +305,18 @@ pending → rejected → done
 - OTAが"Expedia"のときのみ表示
 - チェック時：Ratingスライダーを非表示、isInhouse=trueとして扱う
 
-**言語自動検出**
-- reviewText入力時にリアルタイムで言語を検出（日本語・中国語・韓国語等の文字コードで簡易判定）
-- "Auto-detected: Japanese" のように表示
+**返信言語の決定**
+
+reviewText・nationality の有無に応じて以下の3ケースで返信言語を決定する。
+
+| ケース | 条件 | 返信言語の決定方法 |
+|---|---|---|
+| 1 | reviewText あり | reviewText の文字コード（ひらがな・カタカナ・ハングル等）から簡易検出 |
+| 2 | reviewText なし + nationality あり | nationality が JP / JAPAN / JAPANESE（大文字小文字無視）→ Japanese、それ以外 → English |
+| 3 | reviewText なし + nationality なし | Generate Replyボタン上に "Please select a reply language" セレクターを表示し、スタッフが English / Japanese を手動選択 |
+
+- ケース1では "Auto-detected: Japanese" のように画面に表示する
+- ケース3でスタッフが未選択の場合、Generate Replyボタンは disabled のまま
 
 **オプション項目（OPTIONALセパレーター以下）**
 
@@ -319,7 +328,7 @@ pending → rejected → done
 | Nights | input number（min=1） |
 
 **Generate Replyボタン**
-- 活性条件：hotel選択済み AND OTA選択済み AND reviewDate入力済み AND 生成中でない AND Booking.com no-textでない
+- 活性条件：hotel選択済み AND OTA選択済み AND reviewDate入力済み AND 生成中でない AND Booking.com no-textでない AND（ケース3の場合は返信言語選択済み）
 - 非活性時はグレー表示
 
 **Booking.com no-textフロー（OTA = "Booking.com" かつ reviewText が空の場合）**
