@@ -109,6 +109,30 @@ function Spinner({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function DuplicateWarning({ data, onCancel, onContinue }: { data: Record<string, any>; onCancel: () => void; onContinue: () => void }) {
+  const reviewDate: string = data.reviewDate?.toDate
+    ? data.reviewDate.toDate().toLocaleDateString("en-CA")
+    : "";
+  return (
+    <div className="bg-amber-50 border border-amber-300 rounded-lg p-4 space-y-3">
+      <p className="text-sm text-amber-800 font-medium">This review may already be registered:</p>
+      <dl className="text-xs text-amber-900 space-y-1">
+        <div className="flex gap-2"><dt className="text-amber-600 w-24 shrink-0">OTA</dt><dd>{data.ota}</dd></div>
+        <div className="flex gap-2"><dt className="text-amber-600 w-24 shrink-0">Review Date</dt><dd>{reviewDate}</dd></div>
+        {data.guestName && <div className="flex gap-2"><dt className="text-amber-600 w-24 shrink-0">Guest Name</dt><dd>{data.guestName}</dd></div>}
+        {data.nationality && <div className="flex gap-2"><dt className="text-amber-600 w-24 shrink-0">Nationality</dt><dd>{data.nationality}</dd></div>}
+        {data.reviewText && <div className="flex gap-2"><dt className="text-amber-600 w-24 shrink-0">Review</dt><dd className="line-clamp-3">{data.reviewText}</dd></div>}
+      </dl>
+      <p className="text-sm text-amber-800 font-medium">Continue anyway?</p>
+      <div className="flex gap-2">
+        <button onClick={onCancel} className="flex-1 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+        <button onClick={onContinue} className="flex-1 py-1.5 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors">Continue</button>
+      </div>
+    </div>
+  );
+}
+
 export default function GenerateTab() {
   const { user } = useAuth();
 
@@ -134,6 +158,8 @@ export default function GenerateTab() {
   const [submitting, setSubmitting] = useState(false);
   const [showDuplicateWarning, setShowDuplicateWarning] = useState(false);
   const [duplicateContinueAction, setDuplicateContinueAction] = useState<(() => void) | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [duplicateReviewData, setDuplicateReviewData] = useState<Record<string, any> | null>(null);
   const [detectedLang, setDetectedLang] = useState<string | null>(null);
   const [submitAttempted, setSubmitAttempted] = useState(false);
 
@@ -228,7 +254,8 @@ export default function GenerateTab() {
     }
   };
 
-  const checkDuplicate = async (reviewTextToHash: string): Promise<boolean> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const checkDuplicate = async (reviewTextToHash: string): Promise<Record<string, any> | null> => {
     const reviewTextHash = await hashReviewText(reviewTextToHash);
     const reviewDateTs = Timestamp.fromDate(new Date(reviewDate + "T00:00:00Z"));
     const q = query(
@@ -238,21 +265,23 @@ export default function GenerateTab() {
       where("reviewDate", "==", reviewDateTs)
     );
     const snap = await getDocs(q);
-    return snap.docs.some((d) => {
+    const match = snap.docs.find((d) => {
       const data = d.data();
       if (data.reviewTextHash !== reviewTextHash) return false;
       if (guestName && data.guestName !== guestName) return false;
       if (nationality && data.nationality !== nationality) return false;
       return true;
     });
+    return match ? match.data() : null;
   };
 
   const handleGenerate = async () => {
     if (!selectedHotel) return;
 
     try {
-      const isDuplicate = await checkDuplicate(reviewText);
-      if (isDuplicate) {
+      const duplicate = await checkDuplicate(reviewText);
+      if (duplicate) {
+        setDuplicateReviewData(duplicate);
         setDuplicateContinueAction(() => doGenerate);
         setShowDuplicateWarning(true);
         return;
@@ -378,8 +407,9 @@ export default function GenerateTab() {
     if (!canRegisterAsDone) return;
 
     try {
-      const isDuplicate = await checkDuplicate("");
-      if (isDuplicate) {
+      const duplicate = await checkDuplicate("");
+      if (duplicate) {
+        setDuplicateReviewData(duplicate);
         setDuplicateContinueAction(() => doRegisterAsDone);
         setShowDuplicateWarning(true);
         return;
@@ -614,26 +644,12 @@ export default function GenerateTab() {
                 placeholder="Your name"
               />
             </div>
-            {showDuplicateWarning && (
-              <div className="bg-amber-50 border border-amber-300 rounded-lg p-4">
-                <p className="text-sm text-amber-800 font-medium mb-3">
-                  This review may already be registered. Continue anyway?
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setShowDuplicateWarning(false)}
-                    className="flex-1 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => duplicateContinueAction?.()}
-                    className="flex-1 py-1.5 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
-                  >
-                    Continue
-                  </button>
-                </div>
-              </div>
+            {showDuplicateWarning && duplicateReviewData && (
+              <DuplicateWarning
+                data={duplicateReviewData}
+                onCancel={() => { setShowDuplicateWarning(false); setDuplicateReviewData(null); }}
+                onContinue={() => duplicateContinueAction?.()}
+              />
             )}
             <button
               onClick={handleRegisterAsDone}
@@ -646,26 +662,12 @@ export default function GenerateTab() {
           </div>
         ) : (
           <>
-            {showDuplicateWarning && (
-              <div className="bg-amber-50 border border-amber-300 rounded-lg p-4">
-                <p className="text-sm text-amber-800 font-medium mb-3">
-                  This review may already be registered. Continue anyway?
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setShowDuplicateWarning(false)}
-                    className="flex-1 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => duplicateContinueAction?.()}
-                    className="flex-1 py-1.5 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
-                  >
-                    Continue
-                  </button>
-                </div>
-              </div>
+            {showDuplicateWarning && duplicateReviewData && (
+              <DuplicateWarning
+                data={duplicateReviewData}
+                onCancel={() => { setShowDuplicateWarning(false); setDuplicateReviewData(null); }}
+                onContinue={() => duplicateContinueAction?.()}
+              />
             )}
             <button
               onClick={handleGenerate}
