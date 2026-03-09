@@ -401,7 +401,7 @@ pending → rejected → done
 2. **Pending Approval**（status: pending）
    - 黄色のセクションヘッダー
 3. **Show completed**（トグル表示）
-   - 表示条件：status: "done" AND managerActionAt が直近1週間以内
+   - 表示条件：status: "done" AND createdAt が直近1週間以内
    - approvalResultの値によらず表示（approved・rejectedどちらも）
 
 タブバッジ：staffは Action Needed の件数、managerは Pending Approval の件数を表示
@@ -686,8 +686,8 @@ const hash = crypto
 |---|---|---|
 | 複合 | hotelId ASC + ota ASC + reviewDate ASC | 重複チェック |
 | 複合 | hotelId ASC + status ASC | Staff向けInbox |
-| 複合 | hotelId ASC + status ASC + managerActionAt DESC | Show completed（staff） |
-| 複合 | status ASC + managerActionAt DESC | Show completed（manager・全ホテル） |
+| 複合 | hotelId ASC + status ASC + createdAt ASC | Show completed（staff） |
+| 複合 | status ASC + createdAt ASC | Show completed（manager・全ホテル） |
 
 ---
 
