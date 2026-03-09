@@ -44,7 +44,8 @@ function hashText(text: string): string {
 
 function daysAgo(n: number): admin.firestore.Timestamp {
   const d = new Date();
-  d.setDate(d.getDate() - n);
+  d.setUTCDate(d.getUTCDate() - n);
+  d.setUTCHours(0, 0, 0, 0);
   return Timestamp.fromDate(d);
 }
 
